@@ -61,6 +61,19 @@ jobs:
         echo 'james ALL=(ALL:ALL) NOPASSWD: ALL' | sudo docker exec --interactive archlinux tee '/etc/sudoers.d/james'
         sudo docker exec archlinux chmod 0440 '/etc/sudoers.d/james'
         sudo docker exec archlinux visudo --check --file '/etc/sudoers.d/james'
+    - name: Install Android SDK
+      run: |
+        sudo docker exec --env 'ANDROID_HOME=/usr/lib/android-sdk' --interactive archlinux bash <<'EOF'
+            wget 'https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip' -O '/tmp/commandlinetools.zip'
+
+            mkdir --parents "${ANDROID_HOME}"
+            chmod 777 "${ANDROID_HOME}"
+
+            unzip -d "${ANDROID_HOME}" '/tmp/commandlinetools.zip'
+
+            yes | "${ANDROID_HOME}/cmdline-tools/bin/sdkmanager" --licenses --sdk_root="${ANDROID_HOME}"
+            yes | "${ANDROID_HOME}/cmdline-tools/bin/sdkmanager" --install 'ndk;30.0.16248370' --sdk_root="${ANDROID_HOME}"
+        EOF
     - name: Install zsh
       run: |
         sudo docker exec archlinux pacman --sync --refresh --noconfirm zsh
@@ -82,6 +95,7 @@ jobs:
         echo 'ZSH_DISABLE_COMPFIX=true' | sudo docker exec --interactive archlinux tee --append '/etc/environment'
         echo 'LD_PRELOAD=/usr/lib/libjemalloc.so' | sudo docker exec --interactive archlinux tee --append '/etc/environment'
         echo 'NODE_TLS_REJECT_UNAUTHORIZED=0' | sudo docker exec --interactive archlinux tee --append '/etc/environment'
+        echo 'ANDROID_HOME=/usr/lib/android-sdk' | sudo docker exec --interactive archlinux tee --append '/etc/environment'
         
         sudo docker exec archlinux rm --force '/etc/motd'
     - name: Install OpenCode
