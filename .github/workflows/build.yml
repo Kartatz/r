@@ -72,7 +72,9 @@ jobs:
             unzip -d "${ANDROID_HOME}" '/tmp/commandlinetools.zip'
 
             yes | "${ANDROID_HOME}/cmdline-tools/bin/sdkmanager" --licenses --sdk_root="${ANDROID_HOME}"
-            yes | "${ANDROID_HOME}/cmdline-tools/bin/sdkmanager" --install 'cmdline-tools;latest' 'ndk;30.0.16248370' 'build-tools;36.0.0' 'platforms;android-37.2' --sdk_root="${ANDROID_HOME}"
+            yes | "${ANDROID_HOME}/cmdline-tools/bin/sdkmanager" --install 'cmdline-tools;latest' 'ndk;30.0.16248370' --sdk_root="${ANDROID_HOME}"
+
+            chown --recursive 'james:james' "${ANDROID_HOME}"
         EOF
     - name: Install zsh
       run: |
