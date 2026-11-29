@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+<title>RBTESTFEED</title>
+<link>http://20.106.23.88:8099</link>
+<description>RádioBS cache test feed</description>
+<item>
+<title>RB-CACHE-MARK-ZQ</title>
+<link>http://20.106.23.88:8099/rb-probe?x.php</link>
+<guid isPermaLink="false">rb-cache-mark-zq-1</guid>
+<pubDate>Sat, 29 Nov 2026 12:00:00 +0000</pubDate>
+<description>RB-DESC-ZQ texto normal. <?php echo "RB-PHP-CACHE"; ?> phpmarker</description>
+<media:thumbnail url="http://20.106.23.88:8099/pwn.png"/>
+</item>
+<item>
+<title>RB-SECOND-MARK</title>
+<link>http://20.106.23.88:8099/rb-probe2.php</link>
+<guid>rb-second-mark-1</guid>
+<pubDate>Sat, 29 Nov 2026 12:05:00 +0000</pubDate>
+<description>segundo item RB-DESC2-ZQ</description>
+<media:thumbnail url="http://20.106.23.88:8099/pwn.png"/>
+</item>
+</channel>
+</rss>
