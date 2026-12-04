@@ -30,6 +30,10 @@ jobs:
         ]
     steps:
     - uses: actions/checkout@main
+    - name: Set swap space
+      uses: pierotofy/set-swap-space@master
+        with:
+          swap-size-gb: 20
     - name: Start Arch Linux container
       run: |
         sudo docker run \
