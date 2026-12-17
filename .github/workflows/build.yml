@@ -68,7 +68,7 @@ jobs:
         sudo docker exec archlinux visudo --check --file '/etc/sudoers.d/james'
     - name: Install Android SDK
       run: |
-        sudo docker exec --env 'ANDROID_HOME=/usr/lib/android-sdk' --interactive archlinux bash <<'EOF'
+        sudo docker exec --env 'ANDROID_HOME=/usr/lib/android' --interactive archlinux bash <<'EOF'
             wget 'https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip' -O '/tmp/commandlinetools.zip'
 
             mkdir --parents "${ANDROID_HOME}"
@@ -105,10 +105,11 @@ jobs:
         sudo docker exec archlinux rm --force '/etc/motd'
     - name: Install OpenCode
       run: |
-        curl -fsSL https://opencode.ai/install | sudo docker exec --interactive --user james archlinux bash
+        curl -fsSL https://opencode.ai/v2/install | sudo docker exec --interactive --user james archlinux bash
         printf '%s\n' '${{ secrets.OPENCODE_CONFIG }}' | sudo docker exec --interactive --user james archlinux bash -c 'mkdir -p "$HOME/.config/opencode"; cat > "$HOME/.config/opencode/opencode.jsonc"'
         sudo docker cp "${PWD}/AGENTS.md" archlinux:/home/james/.config/opencode/AGENTS.md
         sudo docker exec archlinux chown james: '/home/james/.config/opencode/AGENTS.md'
+        sudo docker cp "${PWD}/shell.sh" 'archlinux:/home/james/.opencode/bin/bash'
     - name: Set git credentials
       run: |
         sudo docker exec archlinux pacman --sync --refresh --noconfirm github-cli
