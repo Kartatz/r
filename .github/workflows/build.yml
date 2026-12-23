@@ -195,7 +195,7 @@ jobs:
             fi
         fi
         
-        sudo docker exec --interactive --user james archlinux timeout --signal='TERM' "${budget}" python3 -u '/home/james/pje-gather/pje_gather.py' ${resume} --end 160000000 --concurrency 256 --mapping --out '/home/james/pje_enum' || true
+        sudo docker exec --interactive --user james archlinux timeout --signal='TERM' "${budget}" python3 -u '/home/james/pje-gather/pje_gather.py' ${resume} --end 266000000 --concurrency 256 --mapping --out '/home/james/pje_enum' || true
         
         declare delta="mapping_delta_$(date --utc '+%Y%m%dT%H%M%SZ').jsonl"
         
