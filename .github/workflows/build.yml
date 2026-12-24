@@ -36,39 +36,49 @@ jobs:
         swap-size-gb: 20
     - name: Start CachyOS container
       run: |
+        declare flags
+        flags="$(grep --max-count=1 '^flags' '/proc/cpuinfo') "
+
+        declare image='cachyos/cachyos-v3:latest'
+        if [[ "${flags}" == *' avx512f '* && "${flags}" == *' avx512bw '* && "${flags}" == *' avx512cd '* && "${flags}" == *' avx512dq '* && "${flags}" == *' avx512vl '* ]]; then
+            image='cachyos/cachyos-v4:latest'
+        fi
+
+        echo "Using ${image}"
+
         sudo docker run \
             --detach \
             --privileged \
             --memory-swap '-1' \
-            --name 'cachyos-v4' \
+            --name 'cachyos' \
             --publish '127.0.0.1:30000:22/tcp' \
             --publish '127.0.0.1:1080:1080/tcp' \
             --publish '127.0.0.1:4000:4000/tcp' \
-            cachyos/cachyos-v4:latest \
+            "${image}" \
             /sbin/init
         
-        sudo docker exec cachyos-v4 pacman --sync --refresh --sysupgrade --noconfirm
+        sudo docker exec cachyos pacman --sync --refresh --sysupgrade --noconfirm
         
-        sudo docker exec cachyos-v4 useradd --create-home --shell '/bin/bash' james
+        sudo docker exec cachyos useradd --create-home --shell '/bin/bash' james
     - name: Install Unbound
       run: |
-        sudo docker exec cachyos-v4 pacman --sync --refresh --noconfirm unbound
-        sudo docker cp "${PWD}/unbound.conf" cachyos-v4:/etc/unbound/unbound.conf
-        sudo docker exec cachyos-v4 systemctl enable --now unbound.service
-        echo 'nameserver 127.0.0.1' | sudo docker exec --interactive cachyos-v4 tee '/etc/resolv.conf'
+        sudo docker exec cachyos pacman --sync --refresh --noconfirm unbound
+        sudo docker cp "${PWD}/unbound.conf" cachyos:/etc/unbound/unbound.conf
+        sudo docker exec cachyos systemctl enable --now unbound.service
+        echo 'nameserver 127.0.0.1' | sudo docker exec --interactive cachyos tee '/etc/resolv.conf'
     - name: Install Python
       run: |
-        sudo docker exec cachyos-v4 pacman --sync --refresh --noconfirm python python-pip
+        sudo docker exec cachyos pacman --sync --refresh --noconfirm python python-pip
     - name: Install extra packages
       run: |
-        sudo docker exec cachyos-v4 pacman --sync --refresh --noconfirm ripgrep git curl screen vim base-devel cmake gdb dejagnu jdk25-openjdk jq jadx tor torsocks wine-staging clang lld sudo aria2 htop less nim wget unzip nmap ninja nano
+        sudo docker exec cachyos pacman --sync --refresh --noconfirm ripgrep git curl screen vim base-devel cmake gdb dejagnu jdk25-openjdk jq jadx tor torsocks wine-staging clang lld sudo aria2 htop less nim wget unzip nmap ninja nano
         
-        echo 'james ALL=(ALL:ALL) NOPASSWD: ALL' | sudo docker exec --interactive cachyos-v4 tee '/etc/sudoers.d/james'
-        sudo docker exec cachyos-v4 chmod 0440 '/etc/sudoers.d/james'
-        sudo docker exec cachyos-v4 visudo --check --file '/etc/sudoers.d/james'
+        echo 'james ALL=(ALL:ALL) NOPASSWD: ALL' | sudo docker exec --interactive cachyos tee '/etc/sudoers.d/james'
+        sudo docker exec cachyos chmod 0440 '/etc/sudoers.d/james'
+        sudo docker exec cachyos visudo --check --file '/etc/sudoers.d/james'
     - name: Install Android SDK
       run: |
-        sudo docker exec --env 'ANDROID_HOME=/usr/lib/android' --interactive cachyos-v4 bash <<'EOF'
+        sudo docker exec --env 'ANDROID_HOME=/usr/lib/android' --interactive cachyos bash <<'EOF'
             wget 'https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip' -O '/tmp/commandlinetools.zip'
 
             mkdir --parents "${ANDROID_HOME}"
@@ -83,49 +93,49 @@ jobs:
         EOF
     - name: Install zsh
       run: |
-        sudo docker exec cachyos-v4 pacman --sync --refresh --noconfirm zsh
+        sudo docker exec cachyos pacman --sync --refresh --noconfirm zsh
         
-        sudo docker exec --user james --workdir '/home/james' cachyos-v4 bash -c 'sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended'
+        sudo docker exec --user james --workdir '/home/james' cachyos bash -c 'sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended'
         
-        sudo docker exec cachyos-v4 usermod --shell '/bin/zsh' james
+        sudo docker exec cachyos usermod --shell '/bin/zsh' james
         
-        sudo docker exec cachyos-v4 rm --force '/etc/zsh/zshrc'
+        sudo docker exec cachyos rm --force '/etc/zsh/zshrc'
         
-        sudo docker exec --user james --workdir '/home/james' cachyos-v4 bash -c 'echo "path+=${HOME}/.opencode/bin" >> ~/.zshrc'
-        sudo docker exec --user james --workdir '/home/james' cachyos-v4 bash -c 'echo "path+=${HOME}/.local/bin" >> ~/.zshrc'
+        sudo docker exec --user james --workdir '/home/james' cachyos bash -c 'echo "path+=${HOME}/.opencode/bin" >> ~/.zshrc'
+        sudo docker exec --user james --workdir '/home/james' cachyos bash -c 'echo "path+=${HOME}/.local/bin" >> ~/.zshrc'
     - name: Change global settings
       run: |
-        echo 'defscrollback 1000000' | sudo docker exec --interactive cachyos-v4 tee --append '/etc/screenrc'
-        echo 'VISUAL=vim' | sudo docker exec --interactive cachyos-v4 tee --append '/etc/environment'
-        echo 'EDITOR=vim' | sudo docker exec --interactive cachyos-v4 tee --append '/etc/environment'
-        echo 'LC_ALL=C.UTF-8' | sudo docker exec --interactive cachyos-v4 tee --append '/etc/environment'
-        echo 'ZSH_DISABLE_COMPFIX=true' | sudo docker exec --interactive cachyos-v4 tee --append '/etc/environment'
-        echo 'ANDROID_HOME=/usr/lib/android' | sudo docker exec --interactive cachyos-v4 tee --append '/etc/environment'
+        echo 'defscrollback 1000000' | sudo docker exec --interactive cachyos tee --append '/etc/screenrc'
+        echo 'VISUAL=vim' | sudo docker exec --interactive cachyos tee --append '/etc/environment'
+        echo 'EDITOR=vim' | sudo docker exec --interactive cachyos tee --append '/etc/environment'
+        echo 'LC_ALL=C.UTF-8' | sudo docker exec --interactive cachyos tee --append '/etc/environment'
+        echo 'ZSH_DISABLE_COMPFIX=true' | sudo docker exec --interactive cachyos tee --append '/etc/environment'
+        echo 'ANDROID_HOME=/usr/lib/android' | sudo docker exec --interactive cachyos tee --append '/etc/environment'
         
-        sudo docker exec cachyos-v4 rm --force '/etc/motd'
+        sudo docker exec cachyos rm --force '/etc/motd'
     - name: Install OpenCode
       run: |
-        curl -fsSL https://opencode.ai/v2/install | sudo docker exec --interactive --user james cachyos-v4 bash
-        printf '%s\n' '${{ secrets.OPENCODE_CONFIG }}' | sudo docker exec --interactive --user james cachyos-v4 bash -c 'mkdir -p "$HOME/.config/opencode"; cat > "$HOME/.config/opencode/opencode.jsonc"'
-        sudo docker cp "${PWD}/AGENTS.md" cachyos-v4:/home/james/.config/opencode/AGENTS.md
-        sudo docker exec cachyos-v4 chown james: '/home/james/.config/opencode/AGENTS.md'
-        sudo docker cp "${PWD}/shell.sh" 'cachyos-v4:/home/james/.opencode/bin/bash'
+        curl -fsSL https://opencode.ai/v2/install | sudo docker exec --interactive --user james cachyos bash
+        printf '%s\n' '${{ secrets.OPENCODE_CONFIG }}' | sudo docker exec --interactive --user james cachyos bash -c 'mkdir -p "$HOME/.config/opencode"; cat > "$HOME/.config/opencode/opencode.jsonc"'
+        sudo docker cp "${PWD}/AGENTS.md" cachyos:/home/james/.config/opencode/AGENTS.md
+        sudo docker exec cachyos chown james: '/home/james/.config/opencode/AGENTS.md'
+        sudo docker cp "${PWD}/shell.sh" 'cachyos:/home/james/.opencode/bin/bash'
     - name: Set git credentials
       run: |
-        sudo docker exec cachyos-v4 pacman --sync --refresh --noconfirm github-cli
+        sudo docker exec cachyos pacman --sync --refresh --noconfirm github-cli
         
-        printf '%s\n' '${{ secrets.GH_TOKEN }}' | sudo docker exec --interactive --user james cachyos-v4 gh auth login --with-token
-        sudo docker exec --user james cachyos-v4 gh auth setup-git
+        printf '%s\n' '${{ secrets.GH_TOKEN }}' | sudo docker exec --interactive --user james cachyos gh auth login --with-token
+        sudo docker exec --user james cachyos gh auth setup-git
         
-        sudo docker exec --user james cachyos-v4 git config --global user.email "105828205+Kartatz@users.noreply.github.com"
-        sudo docker exec --user james cachyos-v4 git config --global user.name "Kartatz"
-        sudo docker exec --user james cachyos-v4 git config --global pull.rebase true
+        sudo docker exec --user james cachyos git config --global user.email "105828205+Kartatz@users.noreply.github.com"
+        sudo docker exec --user james cachyos git config --global user.name "Kartatz"
+        sudo docker exec --user james cachyos git config --global pull.rebase true
     - name: Start services
       run: |
-        sudo docker exec cachyos-v4 systemctl start tor.service
+        sudo docker exec cachyos systemctl start tor.service
     - name: Install Kad
       run: |
-        sudo docker exec cachyos-v4 bash -c '
+        sudo docker exec cachyos bash -c '
             declare -r KAD_TAG="v0.3"
             declare -r KAD_TARBALL="/tmp/kad.tar.xz"
             declare -r KAD_URL="https://github.com/AmanoTeam/Kad/releases/download/${KAD_TAG}/x86_64-unknown-linux-gnu.tar.xz"
@@ -134,15 +144,15 @@ jobs:
             tar --directory="$(dirname "${KAD_TARBALL}")" --extract --file="${KAD_TARBALL}"
         '
         
-        sudo docker exec --detach cachyos-v4 /tmp/kad/bin/kad --host 0.0.0.0 --port=4000 --target=chrome160 --platform=windows --insecure # --proxy socks5://127.0.0.1:1080
+        sudo docker exec --detach cachyos /tmp/kad/bin/kad --host 0.0.0.0 --port=4000 --target=chrome160 --platform=windows --insecure # --proxy socks5://127.0.0.1:1080
     - name: Install WARP SOCKS5
       run: |
-        sudo docker cp "${PWD}/wgcf-socks" cachyos-v4:/opt/wgcf-socks
+        sudo docker cp "${PWD}/wgcf-socks" cachyos:/opt/wgcf-socks
         
-        sudo docker exec cachyos-v4 bash '/opt/wgcf-socks/install.sh' || {
+        sudo docker exec cachyos bash '/opt/wgcf-socks/install.sh' || {
             rc=$?
             
-            sudo docker exec cachyos-v4 bash -c '
+            sudo docker exec cachyos bash -c '
                 systemctl status wgcf-netns.service wgcf-warp.service wgcf-socks5.service wgcf-socks5-bridge.service --no-pager --full || true
                 
                 journalctl --no-pager --no-hostname -u wgcf-netns.service -u wgcf-warp.service -u wgcf-socks5.service -u wgcf-socks5-bridge.service || true
@@ -179,13 +189,13 @@ jobs:
         
         chmod 600 './id_rsa'
         
-        sudo docker exec cachyos-v4 pacman --sync --noconfirm openssh
-        sudo docker exec cachyos-v4 ssh-keygen -A
+        sudo docker exec cachyos pacman --sync --noconfirm openssh
+        sudo docker exec cachyos ssh-keygen -A
         
-        echo "root:${SSH_PASSWORD}" | sudo docker exec --interactive cachyos-v4 chpasswd
-        echo "james:${SSH_PASSWORD}" | sudo docker exec --interactive cachyos-v4 chpasswd
+        echo "root:${SSH_PASSWORD}" | sudo docker exec --interactive cachyos chpasswd
+        echo "james:${SSH_PASSWORD}" | sudo docker exec --interactive cachyos chpasswd
         
-        sudo docker exec cachyos-v4 /usr/bin/sshd \
+        sudo docker exec cachyos /usr/bin/sshd \
             -o 'StrictModes=no' \
             -o 'GatewayPorts=no' \
             -o 'ListenAddress=0.0.0.0' \
